@@ -218,7 +218,10 @@ namespace SpaceCanvas.ProjectIO
                 measurementLabel.transform.position = center + Vector3.up * (radius + .04f);
                 measurementLabel.transform.localScale = Vector3.one / Mathf.Max(.001f, transform.lossyScale.x);
                 if (camera != null) measurementLabel.transform.rotation = camera.transform.rotation;
-                measurementLabel.text = Measurement;
+                var font = SpaceCanvasTypography.Font;
+                if (measurementLabel.font != font) measurementLabel.font = font;
+                var label = SpaceCanvasLocalization.Localize(Measurement);
+                if (measurementLabel.text != label) measurementLabel.text = label;
             }
         }
         private void OnDisable() { EndDrag(owner, true); foreach (var line in lines) if (line != null) line.enabled = false; if (measurementLabel != null) measurementLabel.gameObject.SetActive(false); }

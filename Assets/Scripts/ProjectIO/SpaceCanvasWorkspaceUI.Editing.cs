@@ -44,7 +44,7 @@ namespace SpaceCanvas.ProjectIO
                 field.onEndEdit.AddListener(value =>
                 {
                     if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) SetProperty(item, mode, axisIndex, number);
-                    else if (status != null) status.text = "请输入有效数字。";
+                    else SpaceCanvasLocalization.Set(status, "请输入有效数字。");
                 });
                 SpaceCanvasPresentationStyle.Button(propertyBody, "增加 " + i, "+", new Vector2(78, y), new Vector2(44, 44), () => StepProperty(item, axisIndex, 1));
                 SpaceCanvasPresentationStyle.Label(propertyBody, "单位", inspectorMode == 0 ? "m" : inspectorMode == 1 ? "°" : "倍", new Vector2(139, y), new Vector2(58, 32), 15, true);

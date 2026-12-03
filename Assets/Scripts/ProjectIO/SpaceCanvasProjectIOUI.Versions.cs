@@ -12,6 +12,9 @@ namespace SpaceCanvas.ProjectIO
         private readonly Dictionary<string, Sprite> versionSprites = new Dictionary<string, Sprite>();
         private Image versionConfirmationImage;
         private Text versionConfirmationName, versionConfirmationId, versionPreviewStatus;
+        private string versionConfirmationNameSource = string.Empty;
+        private string versionConfirmationIdSource = string.Empty;
+        private string confirmationMessageSource = string.Empty;
 
         private Sprite GetVersionSprite(SpaceCanvasProjectEntry entry)
         {
@@ -83,12 +86,34 @@ namespace SpaceCanvas.ProjectIO
         private void ShowVersionConfirmation(string fileName, string version, Sprite preview)
         {
             EnsureVersionConfirmationLayout();
-            if (versionConfirmationName != null) versionConfirmationName.text = fileName;
-            if (versionConfirmationId != null) versionConfirmationId.text = version;
+            versionConfirmationNameSource = fileName ?? string.Empty;
+            versionConfirmationIdSource = version ?? string.Empty;
+            RefreshVersionConfirmationText();
             if (versionConfirmationImage != null)
             { versionConfirmationImage.sprite = preview; versionConfirmationImage.color = preview == null ? new Color(.84f, .72f, .5f, .16f) : Color.white; }
             if (versionPreviewStatus != null) versionPreviewStatus.gameObject.SetActive(preview == null);
-            if (!fullSpaceLayout && confirmationText != null) confirmationText.text = fileName + "\n" + version + "\n" + confirmationText.text;
+        }
+
+        private void SetConfirmationMessage(string source)
+        {
+            confirmationMessageSource = source ?? string.Empty;
+            if (confirmationText != null) SpaceCanvasLocalization.Set(confirmationText, confirmationMessageSource);
+        }
+
+        private void RefreshVersionConfirmationText()
+        {
+            if (versionConfirmationName != null)
+            {
+                if (pendingOfficial) SpaceCanvasLocalization.Set(versionConfirmationName, versionConfirmationNameSource);
+                else SpaceCanvasLocalization.SetLiteral(versionConfirmationName, versionConfirmationNameSource);
+            }
+            if (versionConfirmationId != null) SpaceCanvasLocalization.Set(versionConfirmationId, versionConfirmationIdSource);
+            if (!fullSpaceLayout && confirmationText != null && !string.IsNullOrEmpty(versionConfirmationNameSource))
+            {
+                var confirmation = SpaceCanvasLocalization.Localize(confirmationMessageSource);
+                SpaceCanvasLocalization.SetLiteral(confirmationText,
+                    versionConfirmationNameSource + "\n" + SpaceCanvasLocalization.Localize(versionConfirmationIdSource) + "\n" + confirmation);
+            }
         }
     }
 }

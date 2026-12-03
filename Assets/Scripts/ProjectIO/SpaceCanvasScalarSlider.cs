@@ -38,7 +38,10 @@ namespace SpaceCanvas.ProjectIO
             target.Apply(data); RefreshLabel();
         }
         private void RefreshLabel()
-        { if (label != null && target != null) label.text = (opacity ? "透明度  " : "金属度  ") + (opacity ? target.Alpha : target.Metallic).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture); }
+        {
+            if (label == null || target == null) return;
+            SpaceCanvasLocalization.SetFormat(label, opacity ? "scalar.opacity" : "scalar.metallic", opacity ? target.Alpha : target.Metallic);
+        }
         public void Finish()
         {
             if (before != null && target != null && !Mathf.Approximately(initial, opacity ? target.Alpha : target.Metallic))

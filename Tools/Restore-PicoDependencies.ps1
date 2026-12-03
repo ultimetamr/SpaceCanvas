@@ -89,7 +89,8 @@ Queue-Source $file $original $updated
 $file = $adapter + 'Exporter/SpatialAdapterPrefabExporter.cs'
 $original = Read-Source $file
 $updated = $original
-if (!$original.Contains('SpatialAdapterUnity6Ids.Get(prefab)')) {
+if (!$original.Contains('SpatialAdapterUnity6Ids.Get(prefab)') -and
+    !$original.Contains('idComponent.PrefabIdentifier = prefab.GetEntityId().GetHashCode();')) {
     $old = 'idComponent.PrefabIdentifier = prefab.GetInstanceID();'
     Require-Text $original $old $file
     $replacement = @'
@@ -106,7 +107,8 @@ Queue-Source $file $original $updated
 $file = $adapter + 'Exporter/SpatialAdapterShaderGraphExporter.cs'
 $original = Read-Source $file
 $updated = $original
-if (!$original.Contains('SpatialAdapterUnity6Ids.Get(shader)')) {
+if (!$original.Contains('SpatialAdapterUnity6Ids.Get(shader)') -and
+    !$original.Contains('int shaderId = shader.GetEntityId().GetHashCode();')) {
     $old = 'int shaderId = shader.GetInstanceID();'
     Require-Text $original $old $file
     $replacement = @'
@@ -123,7 +125,9 @@ Queue-Source $file $original $updated
 $file = $adapter + 'Settings/SpatialAdapterRuntimeSettings.cs'
 $original = Read-Source $file
 $updated = $original
-if (!$original.Contains('private static bool HasReferenceId(')) {
+if (!$original.Contains('private static bool HasReferenceId(') -and
+    !($original.Contains('property.objectReferenceEntityIdValue != EntityId.None') -and
+      $original.Contains('property.objectReferenceEntityIdValue = EntityId.None;'))) {
     Require-Text $original 'property.objectReferenceInstanceIDValue != 0' $file
     Require-Text $original 'property.objectReferenceInstanceIDValue = 0;' $file
     Require-Text $original 'public static bool IsPackageInstalled(' $file
@@ -180,8 +184,14 @@ namespace ByteDance.PICO.SpatialAdapter.Exporter.Editor
 '@
 $helperPath = Join-Path $root $file
 if (!(Test-Path -LiteralPath $helperPath)) {
-    if ($VerifyOnly) { throw "Missing original compatibility helper: $file" }
-    $pending[$file] = $helper.Replace("`r`n", "`n")
+    $prefabSource = Read-Source ($adapter + 'Exporter/SpatialAdapterPrefabExporter.cs')
+    $shaderSource = Read-Source ($adapter + 'Exporter/SpatialAdapterShaderGraphExporter.cs')
+    $usesEntityIdHashes = $prefabSource.Contains('prefab.GetEntityId().GetHashCode();') -and
+        $shaderSource.Contains('shader.GetEntityId().GetHashCode();')
+    if (!$usesEntityIdHashes) {
+        if ($VerifyOnly) { throw "Missing original compatibility helper: $file" }
+        $pending[$file] = $helper.Replace("`r`n", "`n")
+    }
 } else {
     Require-Text (Read-Source $file) 'Dictionary<EntityId, int>' $file
 }

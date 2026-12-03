@@ -12,7 +12,7 @@ namespace SpaceCanvas.ProjectIO
         private void RefreshProjectName()
         { if (projectNameInput != null && SpaceCanvasRuntime.CurrentProjectRoot != null) projectNameInput.SetTextWithoutNotify(SpaceCanvasRuntime.CurrentProjectRoot.projectName); }
         private void SaveAndImport()
-        { if (TrySaveProject(projectNameInput == null ? "我的空间" : projectNameInput.text)) ConfirmImport(); }
+        { if (TrySaveProject(projectNameInput == null ? SpaceCanvasLocalization.Localize("我的空间") : projectNameInput.text)) ConfirmImport(); }
 
         /// <summary>Shared modal lifecycle keeps the tutorial, dock raycasts and physical activation barrier in sync.</summary>
         public void OpenExternalPanel(GameObject panel)
@@ -48,7 +48,7 @@ namespace SpaceCanvas.ProjectIO
             SpaceCanvasPresentationStyle.Dock(recoveryPanel, new Vector3(0, 10, -330), new Vector2(720, 340), 0, 3200);
             recoveryPanel.GetComponent<Canvas>().worldCamera = viewCamera;
             recoveryPanel.GetComponent<UnityEngine.UI.Image>().color = new Color(SpaceCanvasPresentationStyle.Surface.r, SpaceCanvasPresentationStyle.Surface.g, SpaceCanvasPresentationStyle.Surface.b, 1);
-            SpaceCanvasPresentationStyle.Label(recoveryPanel.transform, "Recovery heading", "找到上次未保存的作品", new Vector2(0, 108), new Vector2(640, 48), 29);
+            SpaceCanvasPresentationStyle.Label(recoveryPanel.transform, "Recovery heading", "找到上次未保存的作品", new Vector2(-42, 108), new Vector2(540, 48), 29);
             var message = SpaceCanvasPresentationStyle.Label(recoveryPanel.transform, "Recovery detail", "可以恢复自动保存的布局。\n恢复前也会保护当前作品；稍后可从“布局”中重新打开。", new Vector2(0, 25), new Vector2(640, 90), 21, true);
             SpaceCanvasUnityCompatibility.SetTextWrapping(message, true);
             SpaceCanvasPresentationStyle.Button(recoveryPanel.transform, "丢弃副本", "丢弃副本", new Vector2(-216, -104), new Vector2(200, 52), DiscardRecovery);

@@ -20,6 +20,9 @@ namespace SpaceCanvas.ProjectIO
         public float Scale { get; private set; } = 1f;
         public event Action Applied;
 
+        private void OnEnable() { SpaceCanvasLocalization.LanguageChanged += RefreshLabels; }
+        private void OnDisable() { SpaceCanvasLocalization.LanguageChanged -= RefreshLabels; }
+
         private void Awake() { Load(); }
         public static float Sanitize(float value, float fallback, float min, float max)
         { return float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max); }
@@ -32,6 +35,7 @@ namespace SpaceCanvas.ProjectIO
         private void Start()
         {
             if (panel == null) return;
+            SpaceCanvasLocalization.BindHierarchy(panel.transform);
             foreach (var button in panel.GetComponentsInChildren<Button>(true))
             {
                 button.onClick.RemoveAllListeners();
@@ -68,9 +72,10 @@ namespace SpaceCanvas.ProjectIO
         }
         private void RefreshLabels()
         {
-            distanceText.text = "距离  " + distanceSlider.value.ToString("0.00") + " m";
-            heightText.text = "高度偏移  " + heightSlider.value.ToString("+0.00;-0.00;0.00") + " m";
-            scaleText.text = "工作台大小  " + (scaleSlider.value * 100).ToString("0") + "%";
+            if (distanceSlider == null || heightSlider == null || scaleSlider == null) return;
+            SpaceCanvasLocalization.SetFormat(distanceText, "layout.distance", distanceSlider.value);
+            SpaceCanvasLocalization.SetFormat(heightText, "layout.height", heightSlider.value);
+            SpaceCanvasLocalization.SetFormat(scaleText, "layout.scale", scaleSlider.value * 100f);
         }
         private void ExportDiagnostics()
         {
@@ -97,7 +102,7 @@ namespace SpaceCanvas.ProjectIO
             projectUI.layoutPanel = panel;
             SpaceCanvasPresentationStyle.Dock(panel, new Vector3(0, 10, -330), new Vector2(760, 570), 0, 3200); panel.GetComponent<Canvas>().worldCamera = camera;
             panel.GetComponent<Image>().color = new Color(SpaceCanvasPresentationStyle.Surface.r, SpaceCanvasPresentationStyle.Surface.g, SpaceCanvasPresentationStyle.Surface.b, 1);
-            SpaceCanvasPresentationStyle.Label(panel.transform, "Layout heading", "舒适的创作位置", new Vector2(0, 218), new Vector2(660, 48), 30);
+            SpaceCanvasPresentationStyle.Label(panel.transform, "Layout heading", "舒适的创作位置", new Vector2(-42, 218), new Vector2(560, 48), 30);
             distanceSlider = BuildSlider("距离", 134, 1.2f, 2.2f, 1.5f, out distanceText);
             heightSlider = BuildSlider("高度", 57, -.5f, .3f, -.2f, out heightText);
             scaleSlider = BuildSlider("大小", -20, .65f, 1.35f, 1f, out scaleText);

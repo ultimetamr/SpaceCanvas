@@ -125,7 +125,9 @@ namespace SpaceCanvas.ProjectIO.Editor.XR
             // Match the reproducible cloud packager; fail instead of silently targeting an older installed API.
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
-            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] {UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3});
+            // The PICO x86_64 emulator reports GLES entry points as unimplemented and
+            // renders the app surface black. Vulkan is supported by the target runtime.
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] {UnityEngine.Rendering.GraphicsDeviceType.Vulkan});
             var adapter = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Settings/SpatialAdapterRuntimeSettings.asset");
             if (adapter != null) { var data = new SerializedObject(adapter); data.FindProperty("m_enableSpatialAdapter").boolValue = false; data.ApplyModifiedPropertiesWithoutUndo(); }
             AssetDatabase.SaveAssets();

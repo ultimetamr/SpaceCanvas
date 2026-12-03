@@ -57,6 +57,7 @@ namespace SpaceCanvas.ProjectIO
             text.overflowMode = TextOverflowModes.Overflow; SpaceCanvasUnityCompatibility.SetTextWrapping(text, false);
             text.alignment = TextAlignmentOptions.MidlineLeft;
             SpaceCanvasUIClarity.ConfigureText(text);
+            go.AddComponent<SpaceCanvasLocalizedText>().SetSource(value);
             return text;
         }
         public static Button Button(Transform parent, string name, string title, Vector2 position, Vector2 size, UnityAction action)
@@ -70,6 +71,14 @@ namespace SpaceCanvas.ProjectIO
             // Keep horizontal padding, but allow the centered line to use the button's inner height.
             var text = Label(go.transform,"Caption",title,Vector2.zero,new Vector2(size.x-16,size.y-8),22);
             text.alignment = TextAlignmentOptions.Center; ButtonStyle(button); return button;
+        }
+
+        public static Button LanguageToggle(Transform parent, Vector2 position, Vector2 size)
+        {
+            var button = Button(parent, "LanguageToggle", SpaceCanvasLocalization.LanguageToggleText, position, size, null);
+            button.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 17;
+            button.gameObject.AddComponent<SpaceCanvasLanguageToggle>();
+            return button;
         }
 
         /// <summary>Update both the saved editor visual and the runtime pointer feedback baseline.</summary>

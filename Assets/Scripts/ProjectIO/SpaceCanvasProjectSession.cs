@@ -21,6 +21,9 @@ namespace SpaceCanvas.ProjectIO
         private float nextScan, nextSave;
         private string lastRecovery = "";
 
+        private void OnEnable() { SpaceCanvasLocalization.LanguageChanged += RefreshStatus; }
+        private void OnDisable() { SpaceCanvasLocalization.LanguageChanged -= RefreshStatus; }
+
         private IEnumerator Start()
         {
             yield return null; // Workspace Awake upgrades the saved prefab instances before our baseline.
@@ -41,7 +44,17 @@ namespace SpaceCanvas.ProjectIO
                 Dirty = fingerprint != savedFingerprint;
                 if (Dirty && pending == null && Time.unscaledTime >= nextSave && !GestureActive()) SaveRecovery(project, fingerprint);
             }
-            if (status != null) status.text = (Dirty ? "● 未保存" : "已保存") + (pending != null ? "  ·  有待恢复的副本" : lastRecovery);
+            RefreshStatus();
+        }
+
+        private void RefreshStatus()
+        {
+            if (status == null) return;
+            var message = SpaceCanvasLocalization.Localize(Dirty ? "● 未保存" : "已保存");
+            message += pending != null
+                ? SpaceCanvasLocalization.Localize("  ·  有待恢复的副本")
+                : SpaceCanvasLocalization.Localize(lastRecovery);
+            SpaceCanvasLocalization.SetLiteral(status, message);
         }
 
         private bool GestureActive()
@@ -105,7 +118,11 @@ namespace SpaceCanvas.ProjectIO
         }
         private void OnApplicationPause(bool paused) { if (paused) Flush(); }
         private void OnApplicationQuit() { Flush(); }
-        private void OnDestroy() { if (projectUI != null) projectUI.ProjectSaved -= OnSaved; }
+        private void OnDestroy()
+        {
+            if (projectUI != null) projectUI.ProjectSaved -= OnSaved;
+            SpaceCanvasLocalization.LanguageChanged -= RefreshStatus;
+        }
         public void BuildStatus(Transform parent)
         {
             if (status != null) { if (Application.isPlaying) Destroy(status.gameObject); else DestroyImmediate(status.gameObject); }

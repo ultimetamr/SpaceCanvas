@@ -41,6 +41,22 @@ namespace SpaceCanvas.ProjectIO
         private static readonly Color Background = SpaceCanvasPresentationStyle.Surface;
         private static TMP_FontAsset Font { get { return SpaceCanvasTypography.Font; } }
 
+        private void OnEnable()
+        {
+            SpaceCanvasLocalization.LanguageChanged += OnLanguageChanged;
+        }
+
+        private void OnDisable()
+        {
+            SpaceCanvasLocalization.LanguageChanged -= OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged()
+        {
+            SpaceCanvasLocalization.BindHierarchy(workspaceCanvas == null ? null : workspaceCanvas.transform);
+            RefreshToolFeedback();
+        }
+
         private void Start()
         {
             if (workspaceCanvas == null || objectList == null || propertyBody == null) BuildInterface();
@@ -75,6 +91,7 @@ namespace SpaceCanvas.ProjectIO
                     }
                 RefreshObjects();
             }
+            SpaceCanvasLocalization.BindHierarchy(workspaceCanvas == null ? null : workspaceCanvas.transform);
             Canvas.ForceUpdateCanvases();
             if (fullSpaceLayout)
                 SpaceCanvasWorkspaceView.Ensure(GetComponent<SpaceCanvasWorkspace>())?.BuildOrBindControls(ViewRoot, viewCamera);
@@ -172,7 +189,7 @@ namespace SpaceCanvas.ProjectIO
                 if (panel != null) panel.gameObject.SetActive(panelsVisible);
             }
             var focus = workspaceCanvas.transform.Find("空间编辑工具/专注编辑");
-            if (focus != null) focus.GetComponentInChildren<Text>().text = panelsVisible ? "专注编辑" : "展开面板";
+            if (focus != null) SpaceCanvasLocalization.Set(focus.GetComponentInChildren<Text>(), panelsVisible ? "专注编辑" : "展开面板");
         }
 
         /// <summary>Independent world canvases at the edges; the central editing volume has no UI backdrop.</summary>
@@ -195,7 +212,7 @@ namespace SpaceCanvas.ProjectIO
             SpaceCanvasPresentationStyle.Dock(title,new Vector3(0,365,100),new Vector2(600,74));
             title.GetComponent<Image>().color = SpaceCanvasPresentationStyle.Surface;
             var heading = title.GetComponentInChildren<Text>(); heading.fontSize=25;
-            heading.characterSpacing = 5; heading.text = "SPACE CANVAS";
+            heading.characterSpacing = 5; SpaceCanvasLocalization.SetLiteral(heading, "SPACE CANVAS");
             SpaceCanvasPresentationStyle.Place(heading.rectTransform,new Vector2(0,3),new Vector2(530,48));
             heading.alignment = TextAlignmentOptions.Center;
             SpaceCanvasPresentationStyle.Place(status.rectTransform,new Vector2(0,289),new Vector2(650,58));
@@ -266,7 +283,7 @@ namespace SpaceCanvas.ProjectIO
                 Dispose(selected.gameObject); selected = null;
                 RefreshObjects();
             }
-            catch (Exception ex) { if (status != null) status.text = "删除失败：" + ex.Message; }
+            catch (Exception ex) { SpaceCanvasLocalization.Set(status, "删除失败：" + ex.Message); }
         }
 
         private void RefreshObjects()
@@ -285,7 +302,11 @@ namespace SpaceCanvas.ProjectIO
             // A detached selection can still compare non-null during this refresh.
             if (selected == null || !items.Contains(selected)) selected = null;
             if (editSession != null && !editSession.IsManipulating && editSession.Selected != selected) editSession.Select(selected);
-            if (status != null) status.text = fullSpaceLayout ? "空间原型坊   /   " + items.Count + " 个物体   /   MR 工作台\n选择素材 · 调整布局 · 保存灵感" : (spatialMode ? "MR 空间工作台" : "桌面编辑预览") + "   ·   " + items.Count + " 个物体";
+            if (status != null)
+            {
+                if (fullSpaceLayout) SpaceCanvasLocalization.SetFormat(status, "workspace.full.status", items.Count);
+                else SpaceCanvasLocalization.SetFormat(status, "workspace.compact.status", spatialMode ? "MR 空间工作台" : "桌面编辑预览", items.Count);
+            }
             ShowProperties();
             RefreshObjectHighlights();
         }
@@ -338,7 +359,7 @@ namespace SpaceCanvas.ProjectIO
                 AssetAdded?.Invoke(selected);
                 return true;
             }
-            catch (Exception ex) { if (status != null) status.text = "添加失败：" + ex.Message; return false; }
+            catch (Exception ex) { SpaceCanvasLocalization.Set(status, "添加失败：" + ex.Message); return false; }
         }
 
         private void ShowProperties()
@@ -378,7 +399,7 @@ namespace SpaceCanvas.ProjectIO
             color.onEndEdit.AddListener(value =>
             {
                 if (selected == null) return;
-                if (!ColorUtility.TryParseHtmlString(value, out _)) { status.text = "请输入合法颜色，例如 #38B8CC"; return; }
+                if (!ColorUtility.TryParseHtmlString(value, out _)) { SpaceCanvasLocalization.Set(status, "请输入合法颜色，例如 #38B8CC"); return; }
                 Snapshot(); var data = selected.ToSceneObject(); data.colorHex = value; selected.Apply(data);
             });
             Label(propertyBody, "透明度 / 金属度 (0–1)", 16, new Vector2(.02f, .23f), new Vector2(.98f, .29f));
@@ -397,7 +418,7 @@ namespace SpaceCanvas.ProjectIO
             var values = new float[9];
             for (var i = 0; i < values.Length; i++)
                 if (!float.TryParse(transformFields[i].text, NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) || float.IsNaN(values[i]) || float.IsInfinity(values[i]) || Mathf.Abs(values[i]) > 1000000f)
-                { status.text = "参数必须是有效数字。"; return; }
+                { SpaceCanvasLocalization.Set(status, "参数必须是有效数字。"); return; }
             var oldPosition = selected.transform.localPosition;
             var oldRotation = selected.transform.localRotation;
             var oldScale = selected.transform.localScale;
@@ -432,7 +453,7 @@ namespace SpaceCanvas.ProjectIO
             color.onEndEdit.AddListener(value=>
             {
                 if(selected==null) return;
-                if(!ColorUtility.TryParseHtmlString(value,out _)) { status.text="请输入合法颜色，例如 #D6C4A8"; return; }
+                if(!ColorUtility.TryParseHtmlString(value,out _)) { SpaceCanvasLocalization.Set(status, "请输入合法颜色，例如 #D6C4A8"); return; }
                 ApplyAppearance(value, selected.Alpha, selected.Metallic);
             });
             BuildAppearancePresets();
@@ -448,7 +469,7 @@ namespace SpaceCanvas.ProjectIO
         {
             if (selected == null) return;
             if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || float.IsNaN(value) || value < 0 || value > 1)
-            { status.text = "透明度和金属度需在 0–1 之间。"; return; }
+            { SpaceCanvasLocalization.Set(status, "透明度和金属度需在 0–1 之间。"); return; }
             Snapshot(); var data = selected.ToSceneObject();
             if (isAlpha) data.alpha = value; else data.metallic = value;
             selected.Apply(data);
@@ -464,7 +485,8 @@ namespace SpaceCanvas.ProjectIO
         {
             var go = new GameObject("Label", typeof(RectTransform), typeof(Text)); go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>(); text.font = Font; text.text = value; text.fontSize = size; text.color = SpaceCanvasPresentationStyle.Ink;
-            text.alignment = TextAlignmentOptions.Left; text.raycastTarget = false; Place(text.rectTransform, min, max); return text;
+            text.alignment = TextAlignmentOptions.Left; text.raycastTarget = false; Place(text.rectTransform, min, max);
+            go.AddComponent<SpaceCanvasLocalizedText>().SetSource(value); return text;
         }
 
         private static InputField Field(Transform parent, string value, Vector2 min, Vector2 max)
@@ -474,7 +496,8 @@ namespace SpaceCanvas.ProjectIO
             go.GetComponent<SpaceCanvasRoundedPanel>().radius=10;
             var text = Label(go.transform, value, 18, new Vector2(.04f, 0), new Vector2(.96f, 1));
             text.alignment=TextAlignmentOptions.MidlineLeft;
-            var input = go.GetComponent<InputField>(); input.textViewport = go.GetComponent<RectTransform>(); input.textComponent = text; input.text = value; return input;
+            var input = go.GetComponent<InputField>(); input.textViewport = go.GetComponent<RectTransform>(); input.textComponent = text;
+            SpaceCanvasLocalization.ExcludeFromLocalization(text); input.text = value; return input;
         }
 
         private static Button ListButton(Transform parent, string title, UnityEngine.Events.UnityAction action)

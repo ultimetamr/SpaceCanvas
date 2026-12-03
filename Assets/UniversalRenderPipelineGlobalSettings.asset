@@ -71,6 +71,7 @@ MonoBehaviour:
       - rid: 4664758488974229539
       - rid: 4664758488974229540
       - rid: 4664758488974229541
+      - rid: 13328350654758916
     m_RuntimeSettings:
       m_List:
       - rid: 4664758488974229506
@@ -89,6 +90,7 @@ MonoBehaviour:
       - rid: 4664758488974229536
       - rid: 4664758488974229537
       - rid: 4664758488974229538
+      - rid: 13328350654758916
   m_AssetVersion: 11
   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
   m_RenderingLayerNames:
@@ -119,6 +121,10 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
+    - rid: 13328350654758916
+      type: {class: AlphaUpscaler/RuntimeResources, ns: UnityEngine.Rendering, asm: Unity.RenderPipelines.Core.Runtime}
+      data:
+        m_AlphaUpscaleCS: {fileID: 7200000, guid: f10c23179af641eea368ee165b2e97cf, type: 3}
     - rid: 4664758488974229504
       type: {class: WorldRenderPipelineResources, ns: UnityEngine.PathTracing.Core, asm: Unity.PathTracing.Runtime}
       data:

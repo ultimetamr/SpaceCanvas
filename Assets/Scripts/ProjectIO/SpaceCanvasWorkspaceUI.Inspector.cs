@@ -49,7 +49,7 @@ namespace SpaceCanvas.ProjectIO
                 Snapshot(); var data = selected.ToSceneObject(); data.colorHex = color; data.alpha = alpha; data.metallic = metallic;
                 selected.Apply(data); ObjectEdited?.Invoke(selected); ShowProperties(); return true;
             }
-            catch (Exception ex) { if (status != null) status.text = "配色失败：" + ex.Message; return false; }
+            catch (Exception ex) { SpaceCanvasLocalization.Set(status, "配色失败：" + ex.Message); return false; }
         }
 
         private void BuildObjectActions(float y)
@@ -97,10 +97,10 @@ namespace SpaceCanvas.ProjectIO
                 copied.gameObject.SetActive(true);
                 SpaceCanvasUndoService.PushSnapshot(before);
                 selected = copied; RefreshObjects(); AssetAdded?.Invoke(copied);
-                if (status != null) status.text = "已复制物体 · 可拖动手柄继续调整";
+                SpaceCanvasLocalization.Set(status, "已复制物体 · 可拖动手柄继续调整");
                 return true;
             }
-            catch (Exception ex) { if (status != null) status.text = "复制失败：" + ex.Message; return false; }
+            catch (Exception ex) { SpaceCanvasLocalization.Set(status, "复制失败：" + ex.Message); return false; }
             finally { if (staging != null) Dispose(staging); }
         }
     }

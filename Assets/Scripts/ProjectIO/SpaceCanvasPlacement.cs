@@ -33,8 +33,17 @@ namespace SpaceCanvas.ProjectIO
         {
             if (panel != null)
             {
-                var button = panel.GetComponentInChildren<Button>(true);
-                button.onClick.RemoveAllListeners(); button.onClick.AddListener(Cancel);
+                SpaceCanvasPresentationStyle.Place((RectTransform)panel.transform, Vector2.zero, new Vector2(980, 82));
+                if (label != null)
+                {
+                    SpaceCanvasPresentationStyle.Place(label.rectTransform, new Vector2(-170, 0), new Vector2(620, 62));
+                    label.fontSize = 16;
+                }
+                var cancelTransform = panel.transform.Find("取消放置") as RectTransform;
+                if (cancelTransform != null) SpaceCanvasPresentationStyle.Place(cancelTransform, new Vector2(430, 0), new Vector2(112, 48));
+                SpaceCanvasLocalization.BindHierarchy(panel.transform);
+                var button = panel.transform.Find("取消放置")?.GetComponent<Button>();
+                if (button != null) { button.onClick.RemoveAllListeners(); button.onClick.AddListener(Cancel); }
                 panel.SetActive(false);
             }
         }
@@ -72,7 +81,7 @@ namespace SpaceCanvas.ProjectIO
                 ghost.gameObject.SetActive(false);
                 owner = preferredPointer; lastRay = Time.unscaledTime;
                 if (panel != null) panel.SetActive(true);
-                if (label != null) label.text = "放置  " + SpaceCanvasBuiltinAssets.DisplayName(id) + "  ·  对准落点，再按一次扳机 / 捏合";
+                SpaceCanvasLocalization.SetFormat(label, "placement.status", SpaceCanvasBuiltinAssets.DisplayName(id));
                 workspace.RefreshChrome(); ViewChanged?.Invoke();
                 Trace("Begin asset=" + id + "; pointer=" + owner + "; alpha=0.38");
             }
@@ -215,11 +224,11 @@ namespace SpaceCanvas.ProjectIO
         public void BuildView(Transform parent, Camera camera)
         {
             if (panel != null) { if (Application.isPlaying) Destroy(panel); else DestroyImmediate(panel); }
-            panel = SpaceCanvasPresentationStyle.SurfacePanel(parent, "放置预览", Vector2.zero, new Vector2(820, 82), SpaceCanvasPresentationStyle.Surface, 16).gameObject;
-            SpaceCanvasPresentationStyle.Dock(panel, new Vector3(0, 352, -160), new Vector2(820, 82), 0, 3060);
+            panel = SpaceCanvasPresentationStyle.SurfacePanel(parent, "放置预览", Vector2.zero, new Vector2(980, 82), SpaceCanvasPresentationStyle.Surface, 16).gameObject;
+            SpaceCanvasPresentationStyle.Dock(panel, new Vector3(0, 352, -160), new Vector2(980, 82), 0, 3060);
             panel.GetComponent<Canvas>().worldCamera = camera;
-            label = SpaceCanvasPresentationStyle.Label(panel.transform, "Placement status", "", new Vector2(-64, 0), new Vector2(640, 62), 19);
-            SpaceCanvasPresentationStyle.Button(panel.transform, "取消放置", "取消", new Vector2(334, 0), new Vector2(112, 48), Cancel);
+            label = SpaceCanvasPresentationStyle.Label(panel.transform, "Placement status", "", new Vector2(-170, 0), new Vector2(620, 62), 16);
+            SpaceCanvasPresentationStyle.Button(panel.transform, "取消放置", "取消", new Vector2(430, 0), new Vector2(112, 48), Cancel);
             panel.SetActive(false);
         }
     }

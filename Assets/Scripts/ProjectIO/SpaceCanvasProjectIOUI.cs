@@ -41,6 +41,8 @@ namespace SpaceCanvas.ProjectIO
         public Transform officialListRoot;
         public Text confirmationText;
         private Text aboutCapabilityText;
+        private Button languageButton;
+        private Text languageButtonText;
         private string pendingImportPath = string.Empty;
         private string pendingOfficialName = string.Empty;
         private bool pendingOfficial;
@@ -53,6 +55,16 @@ namespace SpaceCanvas.ProjectIO
 
         private static readonly Color PanelColor = SpaceCanvasPresentationStyle.Surface;
         private static readonly Color ButtonColor = SpaceCanvasPresentationStyle.Card;
+
+        private void OnEnable()
+        {
+            SpaceCanvasLocalization.LanguageChanged += OnLanguageChanged;
+        }
+
+        private void OnDisable()
+        {
+            SpaceCanvasLocalization.LanguageChanged -= OnLanguageChanged;
+        }
 
         private void Awake()
         {
@@ -96,6 +108,9 @@ namespace SpaceCanvas.ProjectIO
                     case "稍后恢复": action = CloseRecovery; break;
                     case "丢弃副本": action = DiscardRecovery; break;
                     case "取消": action = CancelImport; break;
+                    case "LanguageToggle":
+                        if (button.GetComponent<SpaceCanvasLanguageToggle>() == null) action = ToggleLanguage;
+                        break;
                     case "关闭":
                         action = aboutPanel != null && button.transform.IsChildOf(aboutPanel.transform)
                             ? (UnityEngine.Events.UnityAction)CloseAboutPanel : CloseImportPanel;
@@ -109,8 +124,59 @@ namespace SpaceCanvas.ProjectIO
             SetImportTab(true);
             AttachSystemKeyboard(projectNameInput);
             BindProjectName();
+            LocalizeDefaultProjectName();
             EnsureAboutCapabilityText();
             EnsureVersionConfirmationLayout();
+            SpaceCanvasLocalization.BindHierarchy(canvas.transform);
+            EnsureLanguageToggleButton();
+        }
+
+        private void OnLanguageChanged()
+        {
+            SpaceCanvasLocalization.BindHierarchy(canvas == null ? null : canvas.transform);
+            LocalizeDefaultProjectName();
+            RefreshLanguageButton();
+            RefreshVersionConfirmationText();
+            RefreshImportLists();
+            RefreshCapabilityText();
+        }
+
+        private void ToggleLanguage()
+        {
+            SpaceCanvasLocalization.ToggleLanguage();
+        }
+
+        private void EnsureLanguageToggleButton()
+        {
+            if (canvas == null) return;
+            var toolbar = canvas.transform.Find("SpaceCanvasToolbar");
+            if (toolbar == null) return;
+            if (languageButton == null)
+            {
+                languageButton = toolbar.Find("LanguageToggle")?.GetComponent<Button>();
+                if (languageButton == null)
+                {
+                    languageButton = CreateButton(toolbar, "LanguageToggle", ToggleLanguage, 92f, false);
+                    languageButton.name = "LanguageToggle";
+                }
+                languageButtonText = languageButton.GetComponentInChildren<Text>(true);
+            }
+            RefreshLanguageButton();
+        }
+
+        private void RefreshLanguageButton()
+        {
+            if (languageButton == null) return;
+            if (languageButtonText == null) languageButtonText = languageButton.GetComponentInChildren<Text>(true);
+            if (languageButtonText == null) return;
+            SpaceCanvasLocalization.SetLiteral(languageButtonText, SpaceCanvasLocalization.LanguageToggleText);
+        }
+
+        private void LocalizeDefaultProjectName()
+        {
+            if (projectNameInput == null || SpaceCanvasRuntime.CurrentProjectRoot != null
+                || (projectNameInput.text != "我的空间" && projectNameInput.text != "My space")) return;
+            projectNameInput.SetTextWithoutNotify(SpaceCanvasLocalization.Localize("我的空间"));
         }
 
         public void OpenImportPanel() { ToggleImportPanel(true); }
@@ -237,7 +303,8 @@ namespace SpaceCanvas.ProjectIO
             layout.childControlWidth = false;
             layout.childControlHeight = true;
 
-            projectNameInput = CreateInput(toolbar.transform, "工程名称", SpaceCanvasRuntime.CurrentProjectRoot == null ? "我的空间" : SpaceCanvasRuntime.CurrentProjectRoot.projectName, 270f);
+            projectNameInput = CreateInput(toolbar.transform, "工程名称", SpaceCanvasRuntime.CurrentProjectRoot == null
+                ? SpaceCanvasLocalization.Localize("我的空间") : SpaceCanvasRuntime.CurrentProjectRoot.projectName, 270f);
             AttachSystemKeyboard(projectNameInput);
             BindProjectName();
             CreateButton(toolbar.transform, "保存工程", SaveProject, 150f);
@@ -245,7 +312,7 @@ namespace SpaceCanvas.ProjectIO
             CreateButton(toolbar.transform, "关于开源", ShowAboutOpenSource, 150f);
             CreateButton(toolbar.transform, "撤销", UndoLastImport, 110f);
             var help = CreateButton(toolbar.transform, "新手教学", ReplayTutorial, 48f);
-            help.GetComponentInChildren<Text>().text = "?";
+            SpaceCanvasLocalization.SetLiteral(help.GetComponentInChildren<Text>(), "?");
             var hint = SpaceCanvasPresentationStyle.Label(help.transform, "Tooltip", "重看新手教学", new Vector2(-60, 48), new Vector2(170, 34), 19);
             help.gameObject.AddComponent<SpaceCanvasHelpTooltip>().label = hint.gameObject;
             hint.gameObject.SetActive(false);
@@ -266,6 +333,7 @@ namespace SpaceCanvas.ProjectIO
             toastText = CreateText(toast.transform, string.Empty, 24, TextAnchor.MiddleCenter);
             SetStretch(toastText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 0f), new Vector2(-12f, 0f));
             toast.SetActive(false);
+            EnsureLanguageToggleButton();
         }
 
         private void BuildImportPanel(Transform parent)
@@ -355,8 +423,12 @@ namespace SpaceCanvas.ProjectIO
         {
             EnsureAboutCapabilityText();
             if (aboutCapabilityText == null) return;
-            try { aboutCapabilityText.text = fullSpaceLayout ? "FULL SPACE MR   /   格式说明与素材来源见随附文档" : PicoSpatialCapabilities.Current.ToHumanText(); }
-            catch (System.Exception ex) { aboutCapabilityText.text = "能力检测失败：" + ex.Message; }
+            try
+            {
+                if (fullSpaceLayout) SpaceCanvasLocalization.Set(aboutCapabilityText, "FULL SPACE MR   /   格式说明与素材来源见随附文档");
+                else SpaceCanvasLocalization.Set(aboutCapabilityText, PicoSpatialCapabilities.Current.ToHumanText());
+            }
+            catch (System.Exception ex) { SpaceCanvasLocalization.Set(aboutCapabilityText, "能力检测失败：" + ex.Message); }
         }
 
         private void EnsureAboutCapabilityText()
@@ -486,7 +558,7 @@ namespace SpaceCanvas.ProjectIO
             foreach (var entry in localFiles)
             {
                 var version = entry;
-                var title = (entry.IsLatest ? "最新  ·  " : "") + entry.FileName;
+                var title = (entry.IsLatest ? SpaceCanvasLocalization.Localize("最新") + "  ·  " : "") + entry.FileName;
                 BindListRow(localListRoot, localIndex++, title, () =>
                 {
                     if (!version.IsValid) { ShowMessage(version.Error, false); return; }
@@ -536,7 +608,12 @@ namespace SpaceCanvas.ProjectIO
             if (action != null) row.onClick.AddListener(action);
             row.interactable = action != null;
             var label = row.GetComponentInChildren<Text>(true);
-            if (label != null) { label.text = title; label.overflowMode = TextOverflowModes.Ellipsis; }
+            if (label != null)
+            {
+                if (previewId != null || title == "还没有保存的空间") SpaceCanvasLocalization.Set(label, title);
+                else SpaceCanvasLocalization.SetLiteral(label, title);
+                label.overflowMode = TextOverflowModes.Ellipsis;
+            }
             if(fullSpaceLayout || description != null)
             {
                 row.GetComponent<LayoutElement>().preferredHeight=100;
@@ -545,7 +622,8 @@ namespace SpaceCanvas.ProjectIO
                 label.alignment=TextAlignmentOptions.MidlineLeft; label.fontSize=23;
                 var detail=row.transform.Find("Detail")?.GetComponent<Text>();
                 if(detail==null) { detail=CreateText(row.transform,"",15,TextAnchor.MiddleLeft); detail.name="Detail"; }
-                detail.text=description; detail.color=SpaceCanvasPresentationStyle.Muted;
+                SpaceCanvasLocalization.Set(detail, description);
+                detail.color=SpaceCanvasPresentationStyle.Muted;
                 SetStretch(detail.rectTransform,new Vector2(0,.14f),new Vector2(1,.43f),new Vector2(160,0),new Vector2(-20,0));
                 var image=row.transform.Find("Preview")?.GetComponent<Image>();
                 if(image==null)
@@ -567,8 +645,8 @@ namespace SpaceCanvas.ProjectIO
         {
             if (confirmPanel == null) return;
             EnsureVersionConfirmationLayout();
-            var label = confirmationText == null ? confirmPanel.GetComponentInChildren<Text>() : confirmationText;
-            if (label != null) label.text = text + (fullSpaceLayout ? "\n未保存的作品会先生成本地恢复备份。" : "");
+            if (confirmationText == null) confirmationText = confirmPanel.GetComponentInChildren<Text>();
+            SetConfirmationMessage(text + (fullSpaceLayout ? "\n未保存的作品会先生成本地恢复备份。" : ""));
             if (fullSpaceLayout && importPanel != null) importPanel.SetActive(false);
             confirmPanel.SetActive(true);
             NotifyInterfaceChanged();
@@ -599,10 +677,15 @@ namespace SpaceCanvas.ProjectIO
             SpaceCanvasPresentationStyle.Dock(toolbar,new Vector3(0,-481,-220),new Vector2(914,82),0,3000);
             var layout = toolbar.GetComponent<HorizontalLayoutGroup>(); layout.childAlignment=TextAnchor.MiddleCenter;
             layout.childControlWidth=true; layout.childForceExpandWidth=false; layout.spacing=10; layout.padding=new RectOffset(18,18,14,14);
-            projectNameInput.GetComponent<LayoutElement>().preferredWidth=250;
+            projectNameInput.GetComponent<LayoutElement>().preferredWidth=220;
             foreach(var button in toolbar.GetComponentsInChildren<Button>())
             {
-                button.GetComponent<LayoutElement>().preferredWidth=button.name=="新手教学" ? 48 : button.name=="撤销" ? 88 : 138;
+                button.GetComponent<LayoutElement>().preferredWidth = button.name == "新手教学" ? 46
+                    : button.name == "撤销" ? 74
+                    : button.name == "LanguageToggle" ? 82
+                    : button.name == "保存工程" ? 112
+                    : button.name == "导入工程" || button.name == "关于开源" ? 98
+                    : 110;
                 button.GetComponent<LayoutElement>().preferredHeight=48;
                 if(button.name=="保存工程") SpaceCanvasPresentationStyle.Tone(button,SpaceCanvasPresentationStyle.Accent,true);
             }
@@ -631,7 +714,7 @@ namespace SpaceCanvas.ProjectIO
             var message = string.IsNullOrWhiteSpace(text) ? (success ? "操作完成。" : "操作失败。") : text;
             if (toastText != null)
             {
-                toastText.text = message;
+                SpaceCanvasLocalization.Set(toastText, message);
                 toastText.transform.parent.gameObject.SetActive(true);
                 CancelInvoke(nameof(HideToast));
                 Invoke(nameof(HideToast), 5f);
@@ -651,7 +734,8 @@ namespace SpaceCanvas.ProjectIO
         private void OnGUI()
         {
             if (!drawFallbackToolbar) return;
-            GUI.Box(new Rect(16f, Screen.height - 64f, Screen.width - 32f, 48f), "SpaceCanvas 工程工具栏");
+            GUI.Box(new Rect(16f, Screen.height - 64f, Screen.width - 32f, 48f),
+                SpaceCanvasLocalization.Localize("SpaceCanvas 工程工具栏"));
         }
 
         private static Canvas CreateCanvas()
@@ -702,7 +786,7 @@ namespace SpaceCanvas.ProjectIO
             size.preferredHeight = 48f;
             size.minHeight = 48f;
             go.GetComponent<Image>().color = SpaceCanvasPresentationStyle.Card;
-            var text = CreateText(go.transform, value, 19, TextAnchor.MiddleLeft);
+            var text = CreateText(go.transform, value, 19, TextAnchor.MiddleLeft, false);
             text.color = SpaceCanvasPresentationStyle.Ink;
             SetStretch(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 0f), new Vector2(-12f, 0f));
             var input = go.GetComponent<InputField>();
@@ -717,7 +801,7 @@ namespace SpaceCanvas.ProjectIO
             return input;
         }
 
-        private Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction action, float width)
+        private Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction action, float width, bool localize = true)
         {
             var go = new GameObject(label, typeof(RectTransform), typeof(SpaceCanvasRoundedPanel), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -732,7 +816,7 @@ namespace SpaceCanvas.ProjectIO
             button.targetGraphic = image;
             SpaceCanvasPresentationStyle.ButtonStyle(button);
             if (action != null) button.onClick.AddListener(action);
-            var text = CreateText(go.transform, label, 19, TextAnchor.MiddleCenter);
+            var text = CreateText(go.transform, label, 19, TextAnchor.MiddleCenter, localize);
             SetStretch(text.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             return button;
         }
@@ -778,7 +862,7 @@ namespace SpaceCanvas.ProjectIO
             return content.transform;
         }
 
-        private static Text CreateText(Transform parent, string value, int size, TextAnchor alignment)
+        private static Text CreateText(Transform parent, string value, int size, TextAnchor alignment, bool localize = true)
         {
             var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
@@ -789,6 +873,7 @@ namespace SpaceCanvas.ProjectIO
             text.text = value;
             text.color = SpaceCanvasPresentationStyle.Ink;
             text.raycastTarget = false;
+            if (localize) go.AddComponent<SpaceCanvasLocalizedText>().SetSource(value);
             return text;
         }
 

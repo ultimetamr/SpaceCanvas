@@ -38,6 +38,12 @@ namespace SpaceCanvas.ProjectIO
         private void Start()
         {
             if (primary == null || projectUI == null || workspace == null) return;
+            if (panel != null)
+            {
+                if (progress != null)
+                    SpaceCanvasPresentationStyle.Place(progress.rectTransform, new Vector2(-55, 83), new Vector2(540, 26));
+            }
+            SpaceCanvasLocalization.BindHierarchy(panel == null ? null : panel.transform);
             primary.onClick.RemoveAllListeners(); primary.onClick.AddListener(ContinueOrSkip);
             dismiss.onClick.RemoveAllListeners(); dismiss.onClick.AddListener(Dismiss);
             workspace.AssetAdded += OnAdded;
@@ -45,6 +51,7 @@ namespace SpaceCanvas.ProjectIO
             projectUI.ProjectSaved += OnSaved;
             projectUI.OfficialExamplesViewed += OnExamplesViewed;
             projectUI.InterfaceChanged += Render;
+            SpaceCanvasLocalization.LanguageChanged += Render;
             if (workspace.placement != null) workspace.placement.ViewChanged += OnPlacementChanged;
             if (editSession != null) editSession.EditCommitted += OnEdited;
             if (!PlayerPrefs.HasKey(SeenPreference)) Restart();
@@ -92,9 +99,10 @@ namespace SpaceCanvas.ProjectIO
             if (workspace != null) workspace.SetTutorialVisibility(visible);
             if (!visible) return;
             var index = (int)flow.Step;
-            heading.text = Titles[index]; description.text = Descriptions[index];
-            progress.text = index == 0 ? "SPACE CANVAS  /  新手体验" : index == 5 ? "教学完成" : "动手试试  " + index + " / 4";
-            primary.GetComponentInChildren<TextMeshProUGUI>().text = index == 0 ? "开始体验" : index == 5 ? "开始创作" : "跳过此步";
+            SpaceCanvasLocalization.Set(heading, Titles[index]);
+            SpaceCanvasLocalization.Set(description, Descriptions[index]);
+            SpaceCanvasLocalization.Set(progress, index == 0 ? "SPACE CANVAS  /  新手体验" : index == 5 ? "教学完成" : "动手试试  " + index + " / 4");
+            SpaceCanvasLocalization.Set(primary.GetComponentInChildren<TextMeshProUGUI>(), index == 0 ? "开始体验" : index == 5 ? "开始创作" : "跳过此步");
             dismiss.gameObject.SetActive(index != 5);
             for (var i = 0; i < segments.Length; i++) segments[i].color = i < index ? SpaceCanvasPresentationStyle.Accent : SpaceCanvasPresentationStyle.Card;
         }
@@ -112,7 +120,7 @@ namespace SpaceCanvas.ProjectIO
             SpaceCanvasPresentationStyle.Dock(panel, new Vector3(0, 360, -160), new Vector2(760, 224), 0, 3050);
             panel.GetComponent<Canvas>().worldCamera = camera;
             panel.GetComponent<Image>().raycastTarget = false;
-            progress = SpaceCanvasPresentationStyle.Label(panel.transform, "Progress", "", new Vector2(-30, 83), new Vector2(648, 26), 15, true);
+            progress = SpaceCanvasPresentationStyle.Label(panel.transform, "Progress", "", new Vector2(-55, 83), new Vector2(540, 26), 15, true);
             heading = SpaceCanvasPresentationStyle.Label(panel.transform, "Title", "", new Vector2(0, 44), new Vector2(708, 42), 27);
             heading.fontStyle = FontStyles.Bold;
             description = SpaceCanvasPresentationStyle.Label(panel.transform, "Description", "", new Vector2(0, -9), new Vector2(708, 64), 20);
@@ -136,6 +144,7 @@ namespace SpaceCanvas.ProjectIO
             if (workspace != null) { workspace.AssetAdded -= OnAdded; workspace.ObjectEdited -= OnEdited; workspace.SetTutorialVisibility(false); }
             if (workspace != null && workspace.placement != null) workspace.placement.ViewChanged -= OnPlacementChanged;
             if (projectUI != null) { projectUI.ProjectSaved -= OnSaved; projectUI.OfficialExamplesViewed -= OnExamplesViewed; projectUI.InterfaceChanged -= Render; }
+            SpaceCanvasLocalization.LanguageChanged -= Render;
             if (editSession != null) editSession.EditCommitted -= OnEdited;
         }
     }
