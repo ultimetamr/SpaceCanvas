@@ -32,7 +32,7 @@ pico-cli app launch com.spacecanvas.prototype --device emulator-5554
 pico-cli capture screenshot --device emulator-5554 --out <screenshot-path>
 ```
 
-模拟器进程和 ADB 在线只表示设备已启动。需要查看截图或实际头显画面，才能判断 SpaceCanvas UI 是否正常显示。此前一次 SpaceCanvas 检查中应用进程存在，但画面停留在黑屏加载状态。最近一次启动记录只确认了进程与 ADB 状态，没有重新安装 APK 或验证应用画面。
+模拟器进程和 ADB 在线只表示设备已启动。需要查看截图或实际头显画面，才能判断 SpaceCanvas UI 是否正常显示。2026-12-30 使用 PICO CLI 安装并启动本次 Gradle Release APK 后，截图仍显示黑屏加载圈。应用进程处于前台，运行约 60 FPS，未发现 AndroidRuntime 致命异常。应用日志反复出现 `PassthroughFB: Passthrough effect data is NULL!`。PICO 官方资料说明模拟器支持 VST 仿真，因此这条日志尚不能区分模拟器仿真配置与应用透视初始化问题。
 
 ## 当前启动记录
 
